@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Dashboard</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body{font-family:Roboto,Arial,sans-serif;background:#000;color:#eee;margin:0;padding:12px}
+    main{max-width:420px;margin:0 auto}
+    section{background:#1f1f1f;border-radius:16px;padding:14px;box-sizing:border-box}
+    .duo section{height:100%}
+    .kaart{display:block;color:inherit;text-decoration:none;margin-bottom:10px;min-width:0}
+    .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+    .duo .kaart{margin:0}
+    .label{font-size:12px;color:#999}
+    .groot{font-size:23px;font-weight:500;white-space:nowrap}
+    .rij{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;margin-top:4px}
+    .pos{color:#9fe1cb} .neg{color:#f09595}
+    .rol{background:#2e4a3a;color:#9fe1cb;border-radius:10px;padding:2px 10px;font-size:12px}
+    .ploegen{font-size:20px;font-weight:500;margin:8px 0 10px}
+    .benzine{border-top:1px solid #333;margin-top:10px;padding-top:8px}
+    .kaarten{display:flex;gap:22px;margin-top:10px;font-size:15px;align-items:center}
+    .k{display:inline-block;width:10px;height:14px;border-radius:2px;vertical-align:-2px}
+    .geel{background:#f2c94c} .rood{background:#eb5757}
+    .dubbel{display:inline-block;position:relative;width:17px;height:16px;vertical-align:-3px}
+    .dubbel .k{position:absolute;left:0;top:0;transform:rotate(-8deg)}
+    .dubbel .k + .k{left:6px;top:2px;transform:rotate(8deg);box-shadow:0 0 0 1px #1f1f1f}
+    .knoppen{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+    .knoppen button,.knoppen a{display:flex;flex-direction:column;align-items:center;gap:6px;background:#2a2a2a;color:#ccc;border:0;border-radius:16px;padding:12px 2px;font:12px Roboto,Arial,sans-serif;text-align:center;text-decoration:none}
+    .knoppen button:disabled{opacity:.4}
+    .knoppen svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    #melding{text-align:center;min-height:20px;font-size:14px;margin:6px 0}
+    input{width:100%;box-sizing:border-box;background:#2a2a2a;color:#eee;border:0;border-radius:12px;padding:12px;font:15px Roboto,Arial,sans-serif;margin:8px 0}
+    .btn{width:100%;background:#2a2a2a;color:#eee;border:0;border-radius:12px;padding:12px;font:14px Roboto,Arial,sans-serif}
+    .fout{color:#f09595;font-size:14px;margin:6px 0 0}
+  </style>
+</head>
+<body>
+<main id="app"><section><p>Data laden...</p></section></main>
+<script>
+const API_URL = 'PLAK_HIER_JOUW_EXEC_URL';
+const TOKEN_KEY = 'dashboard_token';
+const FORM_UITGAVE = 'https://docs.google.com/forms/d/e/1FAIpQLSfT2cg11MZjw3enzV1FtRcuSpI5_UjRumOiEWq-AJVD9phA5w/viewform';
+const FORM_MATCH = 'https://docs.google.com/forms/d/e/1FAIpQLSecoeWgeXKfXRA5JowesTTjZpdmaCtdgzcgaoo4LKoF_7_-8Q/viewform';
+
+const getToken = () => localStorage.getItem(TOKEN_KEY) || '';
+const veilig = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const euro = x => {
+  const n = Number(x || 0);
+  return (n <= -0.005 ? '− ' : '') + '€' + Math.abs(n).toFixed(2).replace('.', ',');
+};
+const kleur = x => x < 0 ? 'neg' : 'pos';
+const regel = (label, waarde) => '<div class="rij"><span class="label">' + label + '</span><span>' + veilig(waarde) + '</span></div>';
+
+function vraagToken(melding) {
+  document.getElementById('app').innerHTML =
+    '<section>' +
+      '<div class="label">Toegangscode</div>' +
+      '<input id="tok" type="password" placeholder="Voer je geheime code in" onkeydown="if(event.key===\'Enter\')slaTokenOp()">' +
+      '<button class="btn" onclick="slaTokenOp()">Openen</button>' +
+      (melding ? '<p class="fout">' + veilig(melding) + '</p>' : '') +
+    '</section>';
+}
+
+function slaTokenOp() {
+  const t = document.getElementById('tok').value.trim();
+  if (!t) return;
+  localStorage.setItem(TOKEN_KEY, t);
+  laadData();
+}
+
+function kaart(titel, blokData, teken) {
+  const link = blokData && blokData.link ? blokData.link : '';
+  const inhoud = blokData && blokData.ok
+    ? teken(blokData.data)
+    : '<div class="rij">Niet beschikbaar: ' + veilig((blokData && blokData.fout) || 'fout') + '</div>';
+  const blok = '<section><div class="label">' + titel + (link ? ' ›' : '') + '</div>' + inhoud + '</section>';
+  return link ? '<a class="kaart" href="' + link + '" target="_blank">' + blok + '</a>'
+    : '<div class="kaart">' + blok + '</div>';
+}
+
+function matchInhoud(m) {
+  if (!m) return '<div class="ploegen">Geen match in je agenda</div>';
+  const cel = (label, waarde) =>
+    '<div><div class="label">' + label + '</div><div class="groot">' + veilig(waarde) + '</div></div>';
+  return '<div class="rij"><span>' + veilig(m.dag) + '</span><span class="rol">' + veilig(m.rol) + '</span></div>' +
+    '<div class="ploegen">' + veilig(m.ploegen) + '</div>' +
+    '<div class="rij">' + cel('Vertrek', m.vertrek) + cel('Aftrap', m.aftrap) + cel('Enkele rit', m.afstand) + '</div>' +
+    '<div class="rij benzine"><span class="label">Benzine heen en terug</span><span>' + veilig(m.benzine) + '</span></div>';
+}
+
+function maandInhoud(m) {
+  return '<div class="groot ' + kleur(m.netto) + '">' + euro(m.netto) + '</div>' +
+    regel('In', euro(m.inkomsten)) + regel('Uit', euro(m.uitgaven));
+}
+
+function potjeInhoud(p) {
+  return '<div class="groot ' + kleur(p.saldo) + '">' + euro(p.saldo) + '</div>' +
+    regel('Te ontvangen', euro(p.open));
+}
+
+function seizoenInhoud(s) {
+  let html = '<div class="rij"><span class="groot">' + euro(s.totaal) + '</span><span>' + s.matchen + ' matchen</span></div>';
+  if (s.kaarten) {
+    html += '<div class="kaarten">' +
+      '<span title="1ste geel"><span class="k geel"></span> ' + veilig(s.kaarten.geel) + '</span>' +
+      '<span title="2de geel"><span class="dubbel"><span class="k geel"></span><span class="k rood"></span></span> ' + veilig(s.kaarten.tweede) + '</span>' +
+      '<span title="rood"><span class="k rood"></span> ' + veilig(s.kaarten.rood) + '</span></div>';
+  }
+  return html;
+}
+
+function belegInhoud(b) {
+  const negatief = /[-−(]\s*€?\s*\d/.test(b.resultaat);
+  const met = t => (negatief || t.indexOf('+') === 0 ? '' : '+') + t;
+  return '<div class="rij"><span class="groot">' + veilig(b.waarde) + '</span>' +
+    '<span class="' + (negatief ? 'neg' : 'pos') + '">' + veilig(met(b.resultaat)) + ' · ' + veilig(met(b.procent)) + '</span></div>' +
+    '<div class="rij"><span class="label">Ingelegd ' + veilig(b.ingelegd) + '</span></div>';
+}
+
+function tekenAlles(d) {
+  const knoppen =
+    '<div class="knoppen">' +
+      '<a href="' + FORM_MATCH + '" target="_blank"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.500 4.500h-5L8 11zM12 8V3M16 11l4.500-1.500M14.500 15.500l3 4M9.500 15.500l-3 4M8 11L3.500 9.500"/></svg>Match</a>' +
+      '<a href="' + FORM_UITGAVE + '" target="_blank"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Uitgave</a>' +
+      '<button onclick="doe(\'rit\',\'Rit toevoegen?\')"><svg viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M9 17h6M3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Rit</button>' +
+      '<button onclick="doe(\'betaald\',\'Heeft Jill vorige maand betaald?\')"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Jill betaald</button>' +
+    '</div>' +
+    '<p id="melding"></p>';
+
+  document.getElementById('app').innerHTML =
+    kaart('Volgende match', d.match, matchInhoud) +
+    '<div class="duo">' +
+      kaart('Deze maand · netto', d.maand, maandInhoud) +
+      kaart('Potje met Jill · saldo', d.jill, potjeInhoud) +
+    '</div>' +
+    kaart('Fluitseizoen', d.seizoen, seizoenInhoud) +
+    kaart('Beleggingen', d.beleg, belegInhoud) +
+    knoppen;
+}
+
+function doe(actie, vraag) {
+  if (!confirm(vraag)) return;
+  const m = document.getElementById('melding');
+  const knoppen = document.querySelectorAll('button');
+  knoppen.forEach(k => k.disabled = true);
+  m.textContent = 'Bezig...';
+  const klaar = t => { m.textContent = t; knoppen.forEach(k => k.disabled = false); };
+
+  fetch(API_URL, {
+    method: 'POST',
+    body: JSON.stringify({ token: getToken(), actie })
+  })
+    .then(r => r.json())
+    .then(res => {
+      if (!res.ok) throw new Error(res.fout);
+      klaar(res.data);
+    })
+    .catch(e => klaar('NIET verwerkt: ' + e.message));
+}
+
+function laadData() {
+  const token = getToken();
+  if (!token) { vraagToken(''); return; }
+  document.getElementById('app').innerHTML = '<section><p>Data laden...</p></section>';
+  fetch(API_URL + '?token=' + encodeURIComponent(token))
+    .then(r => r.json())
+    .then(res => {
+      if (!res.ok) {
+        localStorage.removeItem(TOKEN_KEY);
+        vraagToken('Verkeerde code. Probeer opnieuw.');
+        return;
+      }
+      tekenAlles(res.data);
+    })
+    .catch(() => {
+      document.getElementById('app').innerHTML = '<section><p>Kon data niet laden.</p><button class="btn" onclick="laadData()">Opnieuw proberen</button></section>';
+    });
+}
+
+laadData();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
