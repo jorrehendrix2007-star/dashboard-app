@@ -58,17 +58,33 @@ function vraagToken(melding) {
   document.getElementById('app').innerHTML =
     '<section>' +
       '<div class="label">Toegangscode</div>' +
-      '<input id="tok" type="password" placeholder="Voer je geheime code in" onkeydown="if(event.key===\'Enter\')slaTokenOp()">' +
-      '<button class="btn" onclick="slaTokenOp()">Openen</button>' +
+  '<form onsubmit="slaTokenOp(); return false">' +
+      '<input type="text" name="username" autocomplete="username" value="dashboard" readonly tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none">' +
+      '<input id="tok" name="password" type="password" autocomplete="current-password" placeholder="Voer je geheime code in">' +
+      '<button type="submit" class="btn">Openen</button>' +
+    '</form>' +
       (melding ? '<p class="fout">' + veilig(melding) + '</p>' : '') +
     '</section>';
 }
 
+let nieuweCode = '';
+
 function slaTokenOp() {
   const t = document.getElementById('tok').value.trim();
   if (!t) return;
+  nieuweCode = t;
   localStorage.setItem(TOKEN_KEY, t);
   laadData();
+}
+
+// Pas na een juiste code vragen om ze in de wachtwoordbeheerder te bewaren
+function bewaarCode() {
+  if (!nieuweCode) return;
+  const code = nieuweCode;
+  nieuweCode = '';
+  if (!window.PasswordCredential) return;
+  navigator.credentials.store(new PasswordCredential({ id: 'dashboard', password: code, name: 'Dashboard' }))
+    .catch(() => {});
 }
 
 function kaart(titel, blokData, teken) {
@@ -173,6 +189,7 @@ function laadData() {
         vraagToken('Verkeerde code. Probeer opnieuw.');
         return;
       }
+      bewaarCode();
       tekenAlles(res.data);
     })
     .catch(() => {
