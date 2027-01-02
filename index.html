@@ -17,6 +17,15 @@
     }
     main { max-width: 420px; margin: 0 auto; }
 
+    #ptr {
+      text-align: center;
+      font-size: 12px;
+      color: #8e8e93;
+      height: 0;
+      overflow: hidden;
+      transition: height 0.15s ease;
+    }
+
     section {
       background: #1a1a1a;
       border: 1px solid #2b2b2b;
@@ -36,7 +45,6 @@
     }
     .kaart:active { transform: scale(0.985); opacity: 0.92; }
 
-    /* Subtiel groen accent voor de Volgende match-kaart */
     .kaart-match section {
       border-left: 3px solid #9fe1cb;
       background: linear-gradient(135deg, #1f2622 0%, #1a1a1a 65%);
@@ -70,6 +78,7 @@
     }
     .pos { color: #9fe1cb; }
     .neg { color: #f09595; }
+    .open-bedrag { color: #f2c94c; font-weight: 600; }
 
     .rol {
       background: #2e4a3a;
@@ -82,7 +91,6 @@
     .ploegen { font-size: 20px; font-weight: 600; margin: 8px 0 12px; line-height: 1.25; }
     .benzine { border-top: 1px solid #2b2b2b; margin-top: 12px; padding-top: 8px; }
 
-    /* Kaartentellers in compacte pilletjes */
     .kaarten { display: flex; gap: 8px; margin-top: 12px; font-size: 14px; align-items: center; font-variant-numeric: tabular-nums; }
     .kaarten > span {
       display: inline-flex;
@@ -101,7 +109,6 @@
     .dubbel .k { position: absolute; left: 0; top: 0; transform: rotate(-8deg); }
     .dubbel .k + .k { left: 5px; top: 1px; transform: rotate(8deg); box-shadow: 0 0 0 1px #252525; }
 
-    /* Knoppenbalk */
     .knoppen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
     .knoppen button, .knoppen a {
       display: flex;
@@ -122,11 +129,6 @@
     }
     .knoppen button:active, .knoppen a:active { transform: scale(0.95); background: #2c2c2c; }
     .knoppen button:disabled { opacity: 0.4; transform: none; }
-    .knoppen a.accent {
-      background: #23332a;
-      border-color: #2e4a3a;
-      color: #9fe1cb;
-    }
     .knoppen svg {
       width: 22px;
       height: 22px;
@@ -137,7 +139,6 @@
       stroke-linejoin: round;
     }
 
-    /* Melding als subtiele pil */
     #melding {
       text-align: center;
       font-size: 13px;
@@ -153,7 +154,26 @@
       border-radius: 999px;
     }
 
-    /* Formulier / Login */
+    .footer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 11px;
+      color: #6b7280;
+    }
+    .footer button {
+      background: none;
+      border: 1px solid #2b2b2b;
+      color: #8e8e93;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .footer button:active { background: #1f1f1f; }
+
     input {
       width: 100%;
       background: #252525;
@@ -180,7 +200,6 @@
     .btn:active { transform: scale(0.98); }
     .fout { color: #f09595; font-size: 13px; margin: 8px 0 0; }
 
-    /* Skeleton loader */
     .skeleton {
       background: #1a1a1a;
       border: 1px solid #262626;
@@ -199,10 +218,12 @@
   </style>
 </head>
 <body>
+<div id="ptr">Laat los om te vernieuwen…</div>
 <main id="app"></main>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbz-xdoc5VdMjVTQeeTS-6qNoeV1_a1ezFqwYH1EH-HIQoq9JVNF38CEjG-yK_7XOFOt/exec';
 const TOKEN_KEY = 'dashboard_token';
+const CACHE_KEY = 'dashboard_cache_v1';
 const FORM_UITGAVE = 'https://docs.google.com/forms/d/e/1FAIpQLSfT2cg11MZjw3enzV1FtRcuSpI5_UjRumOiEWq-AJVD9phA5w/viewform';
 const FORM_MATCH = 'https://docs.google.com/forms/d/e/1FAIpQLSecoeWgeXKfXRA5JowesTTjZpdmaCtdgzcgaoo4LKoF_7_-8Q/viewform';
 
@@ -218,7 +239,12 @@ const euro = x => {
   return (n <= -0.005 ? '− ' : '') + '€' + Math.abs(n).toFixed(2).replace('.', ',');
 };
 const kleur = x => x < 0 ? 'neg' : 'pos';
-const regel = (label, waarde) => '<div class="rij"><span class="label">' + label + '</span><span>' + veilig(waarde) + '</span></div>';
+const regel = (label, waarde, extraCls) =>
+  '<div class="rij"><span class="label">' + label + '</span><span' + (extraCls ? ' class="' + extraCls + '"' : '') + '>' + veilig(waarde) + '</span></div>';
+const tijdNu = () => {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+};
 
 function toonSkeleton() {
   document.getElementById('app').innerHTML =
@@ -248,10 +274,9 @@ function slaTokenOp() {
   if (!t) return;
   nieuweCode = t;
   localStorage.setItem(TOKEN_KEY, t);
-  laadData();
+  laadData('', false);
 }
 
-// Pas na een juiste code vragen om ze in de wachtwoordbeheerder te bewaren
 function bewaarCode() {
   if (!nieuweCode) return;
   const code = nieuweCode;
@@ -288,8 +313,9 @@ function maandInhoud(m) {
 }
 
 function potjeInhoud(p) {
+  const openCls = Number(p.open) > 0 ? 'open-bedrag' : '';
   return '<div class="groot ' + kleur(p.saldo) + '" style="margin-top:6px">' + euro(p.saldo) + '</div>' +
-    regel('Te ontvangen', euro(p.open));
+    regel('Te ontvangen', euro(p.open), openCls);
 }
 
 function seizoenInhoud(s) {
@@ -312,15 +338,19 @@ function belegInhoud(b) {
     '<div class="rij"><span class="label">Ingelegd</span><span>' + veilig(b.ingelegd) + '</span></div>';
 }
 
-function tekenAlles(d, melding) {
+function tekenAlles(d, melding, tijdTekst) {
   const knoppen =
     '<div class="knoppen">' +
-      '<a class="accent" href="' + FORM_MATCH + '" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.500 4.500h-5L8 11zM12 8V3M16 11l4.500-1.500M14.500 15.500l3 4M9.500 15.500l-3 4M8 11L3.500 9.500"/></svg>Match</a>' +
+      '<a href="' + FORM_MATCH + '" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.500 4.500h-5L8 11zM12 8V3M16 11l4.500-1.500M14.500 15.500l3 4M9.500 15.500l-3 4M8 11L3.500 9.500"/></svg>Match</a>' +
       '<a href="' + FORM_UITGAVE + '" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Uitgave</a>' +
       '<button onclick="doe(\'rit\',\'Rit toevoegen?\')"><svg viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M9 17h6M3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Rit</button>' +
       '<button onclick="doe(\'betaald\',\'Heeft Jill vorige maand betaald?\')"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Jill betaald</button>' +
     '</div>' +
-    '<p id="melding">' + (melding ? veilig(melding) : '') + '</p>';
+    '<p id="melding">' + (melding ? veilig(melding) : '') + '</p>' +
+    '<div class="footer">' +
+      '<span id="bijgewerkt">' + veilig(tijdTekst || '') + '</span>' +
+      '<button onclick="laadData(\'\', true)">Vernieuwen</button>' +
+    '</div>';
 
   document.getElementById('app').innerHTML =
     kaart('Volgende match', d.match, matchInhoud, 'kaart-match') +
@@ -356,37 +386,85 @@ function doe(actie, vraag) {
 function laadData(melding, opAchtergrond) {
   const token = getToken();
   if (!token) { vraagToken(''); return; }
+
+  const bijg = document.getElementById('bijgewerkt');
+  if (opAchtergrond && bijg) bijg.textContent = 'Vernieuwen...';
   if (!opAchtergrond) toonSkeleton();
+
   fetch(API_URL + '?token=' + encodeURIComponent(token))
     .then(r => r.json())
     .then(res => {
       if (!res.ok) {
         if (res.code === 'AUTH') {
           localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(CACHE_KEY);
           vraagToken('Verkeerde code. Probeer opnieuw.');
           return;
         }
-        document.getElementById('app').innerHTML =
-          '<section><p>Fout: ' + veilig(res.fout || 'onbekend') + '</p>' +
-          '<button class="btn" onclick="laadData()">Opnieuw proberen</button></section>';
+        if (!opAchtergrond) {
+          document.getElementById('app').innerHTML =
+            '<section><p>Fout: ' + veilig(res.fout || 'onbekend') + '</p>' +
+            '<button class="btn" onclick="laadData(\'\', false)">Opnieuw proberen</button></section>';
+        } else if (bijg) {
+          bijg.textContent = 'Fout bij vernieuwen';
+        }
         return;
       }
       bewaarCode();
-      tekenAlles(res.data, melding);
+      const t = 'Bijgewerkt om ' + tijdNu();
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: res.data, tijd: t })); } catch (e) {}
+      tekenAlles(res.data, melding, t);
     })
     .catch(() => {
       if (opAchtergrond) {
         const m = document.getElementById('melding');
-        if (m) m.textContent = (melding ? melding + ' (herladen mislukt)' : 'Herladen mislukt');
+        if (melding && m) m.textContent = melding + ' (herladen mislukt)';
+        if (bijg) bijg.textContent = 'Offline / fout';
         document.querySelectorAll('button').forEach(k => k.disabled = false);
         return;
       }
       document.getElementById('app').innerHTML =
-        '<section><p>Kon data niet laden.</p><button class="btn" onclick="laadData()">Opnieuw proberen</button></section>';
+        '<section><p>Kon data niet laden.</p><button class="btn" onclick="laadData(\'\', false)">Opnieuw proberen</button></section>';
     });
 }
 
-laadData();
+// Pull-to-refresh
+let ptrStart = 0;
+let ptrActief = false;
+document.addEventListener('touchstart', e => {
+  if (window.scrollY <= 0 && getToken()) { ptrStart = e.touches[0].clientY; ptrActief = true; }
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!ptrActief) return;
+  const dy = e.touches[0].clientY - ptrStart;
+  if (dy > 55) document.getElementById('ptr').style.height = '24px';
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!ptrActief) return;
+  ptrActief = false;
+  const ptr = document.getElementById('ptr');
+  const dy = e.changedTouches[0].clientY - ptrStart;
+  ptr.style.height = '0';
+  if (dy > 55) laadData('', true);
+}, { passive: true });
+
+// Instant openen via cache, daarna stil vernieuwen
+(function init() {
+  if (!getToken()) { vraagToken(''); return; }
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (raw) {
+      const c = JSON.parse(raw);
+      if (c && c.data) {
+        tekenAlles(c.data, '', c.tijd + ' (cache)');
+        laadData('', true);
+        return;
+      }
+    }
+  } catch (e) {}
+  laadData('', false);
+})();
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
