@@ -2,43 +2,204 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>Dashboard</title>
   <link rel="manifest" href="manifest.json">
   <style>
-    body{font-family:Roboto,Arial,sans-serif;background:#000;color:#eee;margin:0;padding:12px}
-    main{max-width:420px;margin:0 auto}
-    section{background:#1f1f1f;border-radius:16px;padding:14px;box-sizing:border-box}
-    .duo section{height:100%}
-    .kaart{display:block;color:inherit;text-decoration:none;margin-bottom:10px;min-width:0}
-    .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
-    .duo .kaart{margin:0}
-    .label{font-size:12px;color:#999}
-    .groot{font-size:23px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
-    .rij{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}
-    .pos{color:#9fe1cb} .neg{color:#f09595}
-    .rol{background:#2e4a3a;color:#9fe1cb;border-radius:10px;padding:2px 10px;font-size:12px}
-    .ploegen{font-size:20px;font-weight:500;margin:8px 0 10px}
-    .benzine{border-top:1px solid #333;margin-top:10px;padding-top:8px}
-    .kaarten{display:flex;gap:22px;margin-top:10px;font-size:15px;align-items:center}
-    .k{display:inline-block;width:10px;height:14px;border-radius:2px;vertical-align:-2px}
-    .geel{background:#f2c94c} .rood{background:#eb5757}
-    .dubbel{display:inline-block;position:relative;width:17px;height:16px;vertical-align:-3px}
-    .dubbel .k{position:absolute;left:0;top:0;transform:rotate(-8deg)}
-    .dubbel .k + .k{left:6px;top:2px;transform:rotate(8deg);box-shadow:0 0 0 1px #1f1f1f}
-    .knoppen{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
-    .knoppen button,.knoppen a{display:flex;flex-direction:column;align-items:center;gap:6px;background:#2a2a2a;color:#ccc;border:0;border-radius:16px;padding:12px 2px;font:12px Roboto,Arial,sans-serif;text-align:center;text-decoration:none}
-    .knoppen button:disabled{opacity:.4}
-    .knoppen svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-    #melding{text-align:center;min-height:20px;font-size:14px;margin:6px 0}
-    input{width:100%;box-sizing:border-box;background:#2a2a2a;color:#eee;border:0;border-radius:12px;padding:12px;font:15px Roboto,Arial,sans-serif;margin:8px 0}
-    .btn{width:100%;background:#2a2a2a;color:#eee;border:0;border-radius:12px;padding:12px;font:14px Roboto,Arial,sans-serif}
-    .fout{color:#f09595;font-size:14px;margin:6px 0 0}
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: #000;
+      color: #eee;
+      margin: 0;
+      padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
+    }
+    main { max-width: 420px; margin: 0 auto; }
+
+    section {
+      background: #1a1a1a;
+      border: 1px solid #2b2b2b;
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .duo section { height: 100%; }
+
+    .kaart {
+      display: block;
+      color: inherit;
+      text-decoration: none;
+      margin-bottom: 10px;
+      min-width: 0;
+      border-radius: 16px;
+      transition: transform 0.1s ease, opacity 0.1s ease;
+    }
+    .kaart:active { transform: scale(0.985); opacity: 0.92; }
+
+    /* Subtiel groen accent voor de Volgende match-kaart */
+    .kaart-match section {
+      border-left: 3px solid #9fe1cb;
+      background: linear-gradient(135deg, #1f2622 0%, #1a1a1a 65%);
+    }
+
+    .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .duo .kaart { margin: 0; }
+
+    .label {
+      font-size: 11px;
+      color: #8e8e93;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+    .groot {
+      font-size: 23px;
+      font-weight: 600;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+    .rij {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .pos { color: #9fe1cb; }
+    .neg { color: #f09595; }
+
+    .rol {
+      background: #2e4a3a;
+      color: #9fe1cb;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .ploegen { font-size: 20px; font-weight: 600; margin: 8px 0 12px; line-height: 1.25; }
+    .benzine { border-top: 1px solid #2b2b2b; margin-top: 12px; padding-top: 8px; }
+
+    /* Kaartentellers in compacte pilletjes */
+    .kaarten { display: flex; gap: 8px; margin-top: 12px; font-size: 14px; align-items: center; font-variant-numeric: tabular-nums; }
+    .kaarten > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #252525;
+      border: 1px solid #303030;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-weight: 500;
+    }
+    .k { display: inline-block; width: 9px; height: 13px; border-radius: 2px; }
+    .geel { background: #f2c94c; }
+    .rood { background: #eb5757; }
+    .dubbel { display: inline-block; position: relative; width: 15px; height: 14px; }
+    .dubbel .k { position: absolute; left: 0; top: 0; transform: rotate(-8deg); }
+    .dubbel .k + .k { left: 5px; top: 1px; transform: rotate(8deg); box-shadow: 0 0 0 1px #252525; }
+
+    /* Knoppenbalk */
+    .knoppen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+    .knoppen button, .knoppen a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: #1f1f1f;
+      border: 1px solid #2e2e2e;
+      color: #d4d4d4;
+      border-radius: 16px;
+      padding: 12px 2px;
+      font: 12px Roboto, -apple-system, Arial, sans-serif;
+      font-weight: 500;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .knoppen button:active, .knoppen a:active { transform: scale(0.95); background: #2c2c2c; }
+    .knoppen button:disabled { opacity: 0.4; transform: none; }
+    .knoppen a.accent {
+      background: #23332a;
+      border-color: #2e4a3a;
+      color: #9fe1cb;
+    }
+    .knoppen svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Melding als subtiele pil */
+    #melding {
+      text-align: center;
+      font-size: 13px;
+      margin: 10px auto 0;
+      width: fit-content;
+      max-width: 100%;
+    }
+    #melding:not(:empty) {
+      background: #252525;
+      border: 1px solid #353535;
+      color: #eee;
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    /* Formulier / Login */
+    input {
+      width: 100%;
+      background: #252525;
+      border: 1px solid #333;
+      color: #eee;
+      border-radius: 12px;
+      padding: 12px;
+      font: 15px Roboto, Arial, sans-serif;
+      margin: 10px 0;
+      outline: none;
+    }
+    input:focus { border-color: #9fe1cb; }
+    .btn {
+      width: 100%;
+      background: #2e4a3a;
+      color: #9fe1cb;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px;
+      font: 14px Roboto, Arial, sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+    .fout { color: #f09595; font-size: 13px; margin: 8px 0 0; }
+
+    /* Skeleton loader */
+    .skeleton {
+      background: #1a1a1a;
+      border: 1px solid #262626;
+      border-radius: 16px;
+      margin-bottom: 10px;
+      animation: pulse 1.3s ease-in-out infinite;
+    }
+    .sk-lg { height: 156px; }
+    .sk-md { height: 92px; }
+    .sk-sm { height: 84px; }
+    .duo .skeleton { margin: 0; }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.95; }
+      50% { opacity: 0.45; }
+    }
   </style>
 </head>
 <body>
-<main id="app"><section><p>Data laden...</p></section></main>
+<main id="app"></main>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbz-xdoc5VdMjVTQeeTS-6qNoeV1_a1ezFqwYH1EH-HIQoq9JVNF38CEjG-yK_7XOFOt/exec';
 const TOKEN_KEY = 'dashboard_token';
@@ -58,6 +219,14 @@ const euro = x => {
 };
 const kleur = x => x < 0 ? 'neg' : 'pos';
 const regel = (label, waarde) => '<div class="rij"><span class="label">' + label + '</span><span>' + veilig(waarde) + '</span></div>';
+
+function toonSkeleton() {
+  document.getElementById('app').innerHTML =
+    '<div class="skeleton sk-lg"></div>' +
+    '<div class="duo"><div class="skeleton sk-md"></div><div class="skeleton sk-md"></div></div>' +
+    '<div class="skeleton sk-md"></div>' +
+    '<div class="skeleton sk-sm"></div>';
+}
 
 function vraagToken(melding) {
   document.getElementById('app').innerHTML =
@@ -92,14 +261,15 @@ function bewaarCode() {
     .catch(() => {});
 }
 
-function kaart(titel, blokData, teken) {
+function kaart(titel, blokData, teken, extraClass) {
   const link = blokData && blokData.link ? blokData.link : '';
+  const cls = 'kaart' + (extraClass ? ' ' + extraClass : '');
   const inhoud = blokData && blokData.ok
     ? teken(blokData.data)
     : '<div class="rij">Niet beschikbaar: ' + veilig((blokData && blokData.fout) || 'fout') + '</div>';
   const blok = '<section><div class="label">' + titel + (link ? ' ›' : '') + '</div>' + inhoud + '</section>';
-  return link ? '<a class="kaart" href="' + veilig(link) + '" target="_blank" rel="noopener noreferrer">' + blok + '</a>'
-    : '<div class="kaart">' + blok + '</div>';
+  return link ? '<a class="' + cls + '" href="' + veilig(link) + '" target="_blank" rel="noopener noreferrer">' + blok + '</a>'
+    : '<div class="' + cls + '">' + blok + '</div>';
 }
 
 function matchInhoud(m) {
@@ -113,22 +283,22 @@ function matchInhoud(m) {
 }
 
 function maandInhoud(m) {
-  return '<div class="groot ' + kleur(m.netto) + '">' + euro(m.netto) + '</div>' +
+  return '<div class="groot ' + kleur(m.netto) + '" style="margin-top:6px">' + euro(m.netto) + '</div>' +
     regel('In', euro(m.inkomsten)) + regel('Uit', euro(m.uitgaven));
 }
 
 function potjeInhoud(p) {
-  return '<div class="groot ' + kleur(p.saldo) + '">' + euro(p.saldo) + '</div>' +
+  return '<div class="groot ' + kleur(p.saldo) + '" style="margin-top:6px">' + euro(p.saldo) + '</div>' +
     regel('Te ontvangen', euro(p.open));
 }
 
 function seizoenInhoud(s) {
-  let html = '<div class="rij"><span class="groot">' + euro(s.totaal) + '</span><span>' + veilig(s.matchen) + ' matchen</span></div>';
+  let html = '<div class="rij" style="margin-top:8px"><span class="groot">' + euro(s.totaal) + '</span><span class="label">' + veilig(s.matchen) + ' matchen</span></div>';
   if (s.kaarten) {
     html += '<div class="kaarten">' +
-      '<span title="1ste geel"><span class="k geel"></span> ' + veilig(s.kaarten.geel) + '</span>' +
-      '<span title="2de geel"><span class="dubbel"><span class="k geel"></span><span class="k rood"></span></span> ' + veilig(s.kaarten.tweede) + '</span>' +
-      '<span title="rood"><span class="k rood"></span> ' + veilig(s.kaarten.rood) + '</span></div>';
+      '<span title="1ste geel"><span class="k geel"></span>' + veilig(s.kaarten.geel) + '</span>' +
+      '<span title="2de geel"><span class="dubbel"><span class="k geel"></span><span class="k rood"></span></span>' + veilig(s.kaarten.tweede) + '</span>' +
+      '<span title="rood"><span class="k rood"></span>' + veilig(s.kaarten.rood) + '</span></div>';
   }
   return html;
 }
@@ -137,15 +307,15 @@ function belegInhoud(b) {
   const negatief = /[-−(]\s*€?\s*\d/.test(b.resultaat);
   const isNul = /^[^\d]*0([.,]0+)?[^\d]*$/.test(b.resultaat);
   const met = t => (negatief || isNul || t.indexOf('+') === 0 ? '' : '+') + t;
-  return '<div class="rij"><span class="groot">' + veilig(b.waarde) + '</span>' +
+  return '<div class="rij" style="margin-top:8px"><span class="groot">' + veilig(b.waarde) + '</span>' +
     '<span class="' + (negatief ? 'neg' : 'pos') + '">' + veilig(met(b.resultaat)) + ' · ' + veilig(met(b.procent)) + '</span></div>' +
-    '<div class="rij"><span class="label">Ingelegd ' + veilig(b.ingelegd) + '</span></div>';
+    '<div class="rij"><span class="label">Ingelegd</span><span>' + veilig(b.ingelegd) + '</span></div>';
 }
 
 function tekenAlles(d, melding) {
   const knoppen =
     '<div class="knoppen">' +
-      '<a href="' + FORM_MATCH + '" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.500 4.500h-5L8 11zM12 8V3M16 11l4.500-1.500M14.500 15.500l3 4M9.500 15.500l-3 4M8 11L3.500 9.500"/></svg>Match</a>' +
+      '<a class="accent" href="' + FORM_MATCH + '" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.500 4.500h-5L8 11zM12 8V3M16 11l4.500-1.500M14.500 15.500l3 4M9.500 15.500l-3 4M8 11L3.500 9.500"/></svg>Match</a>' +
       '<a href="' + FORM_UITGAVE + '" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Uitgave</a>' +
       '<button onclick="doe(\'rit\',\'Rit toevoegen?\')"><svg viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M9 17h6M3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Rit</button>' +
       '<button onclick="doe(\'betaald\',\'Heeft Jill vorige maand betaald?\')"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Jill betaald</button>' +
@@ -153,7 +323,7 @@ function tekenAlles(d, melding) {
     '<p id="melding">' + (melding ? veilig(melding) : '') + '</p>';
 
   document.getElementById('app').innerHTML =
-    kaart('Volgende match', d.match, matchInhoud) +
+    kaart('Volgende match', d.match, matchInhoud, 'kaart-match') +
     '<div class="duo">' +
       kaart('Deze maand · netto', d.maand, maandInhoud) +
       kaart('Potje met Jill · saldo', d.jill, potjeInhoud) +
@@ -186,9 +356,7 @@ function doe(actie, vraag) {
 function laadData(melding, opAchtergrond) {
   const token = getToken();
   if (!token) { vraagToken(''); return; }
-  if (!opAchtergrond) {
-    document.getElementById('app').innerHTML = '<section><p>Data laden...</p></section>';
-  }
+  if (!opAchtergrond) toonSkeleton();
   fetch(API_URL + '?token=' + encodeURIComponent(token))
     .then(r => r.json())
     .then(res => {
