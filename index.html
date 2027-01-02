@@ -15,8 +15,8 @@
     .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
     .duo .kaart{margin:0}
     .label{font-size:12px;color:#999}
-    .groot{font-size:23px;font-weight:500;white-space:nowrap}
-    .rij{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;margin-top:4px}
+    .groot{font-size:23px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .rij{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}
     .pos{color:#9fe1cb} .neg{color:#f09595}
     .rol{background:#2e4a3a;color:#9fe1cb;border-radius:10px;padding:2px 10px;font-size:12px}
     .ploegen{font-size:20px;font-weight:500;margin:8px 0 10px}
@@ -46,7 +46,12 @@ const FORM_UITGAVE = 'https://docs.google.com/forms/d/e/1FAIpQLSfT2cg11MZjw3enzV
 const FORM_MATCH = 'https://docs.google.com/forms/d/e/1FAIpQLSecoeWgeXKfXRA5JowesTTjZpdmaCtdgzcgaoo4LKoF_7_-8Q/viewform';
 
 const getToken = () => localStorage.getItem(TOKEN_KEY) || '';
-const veilig = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const veilig = s => String(s)
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
 const euro = x => {
   const n = Number(x || 0);
   return (n <= -0.005 ? '− ' : '') + '€' + Math.abs(n).toFixed(2).replace('.', ',');
@@ -58,11 +63,11 @@ function vraagToken(melding) {
   document.getElementById('app').innerHTML =
     '<section>' +
       '<div class="label">Toegangscode</div>' +
-  '<form onsubmit="slaTokenOp(); return false">' +
-      '<input type="text" name="username" autocomplete="username" value="dashboard" readonly tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none">' +
-      '<input id="tok" name="password" type="password" autocomplete="current-password" placeholder="Voer je geheime code in">' +
-      '<button type="submit" class="btn">Openen</button>' +
-    '</form>' +
+      '<form onsubmit="slaTokenOp(); return false">' +
+        '<input type="text" name="username" autocomplete="username" value="dashboard" readonly tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none">' +
+        '<input id="tok" name="password" type="password" autocomplete="current-password" placeholder="Voer je geheime code in">' +
+        '<button type="submit" class="btn">Openen</button>' +
+      '</form>' +
       (melding ? '<p class="fout">' + veilig(melding) + '</p>' : '') +
     '</section>';
 }
@@ -93,7 +98,7 @@ function kaart(titel, blokData, teken) {
     ? teken(blokData.data)
     : '<div class="rij">Niet beschikbaar: ' + veilig((blokData && blokData.fout) || 'fout') + '</div>';
   const blok = '<section><div class="label">' + titel + (link ? ' ›' : '') + '</div>' + inhoud + '</section>';
-  return link ? '<a class="kaart" href="' + link + '" target="_blank">' + blok + '</a>'
+  return link ? '<a class="kaart" href="' + veilig(link) + '" target="_blank" rel="noopener noreferrer">' + blok + '</a>'
     : '<div class="kaart">' + blok + '</div>';
 }
 
@@ -118,7 +123,7 @@ function potjeInhoud(p) {
 }
 
 function seizoenInhoud(s) {
-  let html = '<div class="rij"><span class="groot">' + euro(s.totaal) + '</span><span>' + s.matchen + ' matchen</span></div>';
+  let html = '<div class="rij"><span class="groot">' + euro(s.totaal) + '</span><span>' + veilig(s.matchen) + ' matchen</span></div>';
   if (s.kaarten) {
     html += '<div class="kaarten">' +
       '<span title="1ste geel"><span class="k geel"></span> ' + veilig(s.kaarten.geel) + '</span>' +
@@ -130,21 +135,22 @@ function seizoenInhoud(s) {
 
 function belegInhoud(b) {
   const negatief = /[-−(]\s*€?\s*\d/.test(b.resultaat);
-  const met = t => (negatief || t.indexOf('+') === 0 ? '' : '+') + t;
+  const isNul = /^[^\d]*0([.,]0+)?[^\d]*$/.test(b.resultaat);
+  const met = t => (negatief || isNul || t.indexOf('+') === 0 ? '' : '+') + t;
   return '<div class="rij"><span class="groot">' + veilig(b.waarde) + '</span>' +
     '<span class="' + (negatief ? 'neg' : 'pos') + '">' + veilig(met(b.resultaat)) + ' · ' + veilig(met(b.procent)) + '</span></div>' +
     '<div class="rij"><span class="label">Ingelegd ' + veilig(b.ingelegd) + '</span></div>';
 }
 
-function tekenAlles(d) {
+function tekenAlles(d, melding) {
   const knoppen =
     '<div class="knoppen">' +
-      '<a href="' + FORM_MATCH + '" target="_blank"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.500 4.500h-5L8 11zM12 8V3M16 11l4.500-1.500M14.500 15.500l3 4M9.500 15.500l-3 4M8 11L3.500 9.500"/></svg>Match</a>' +
-      '<a href="' + FORM_UITGAVE + '" target="_blank"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Uitgave</a>' +
+      '<a href="' + FORM_MATCH + '" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.500 4.500h-5L8 11zM12 8V3M16 11l4.500-1.500M14.500 15.500l3 4M9.500 15.500l-3 4M8 11L3.500 9.500"/></svg>Match</a>' +
+      '<a href="' + FORM_UITGAVE + '" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Uitgave</a>' +
       '<button onclick="doe(\'rit\',\'Rit toevoegen?\')"><svg viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M9 17h6M3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Rit</button>' +
       '<button onclick="doe(\'betaald\',\'Heeft Jill vorige maand betaald?\')"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Jill betaald</button>' +
     '</div>' +
-    '<p id="melding"></p>';
+    '<p id="melding">' + (melding ? veilig(melding) : '') + '</p>';
 
   document.getElementById('app').innerHTML =
     kaart('Volgende match', d.match, matchInhoud) +
@@ -172,28 +178,43 @@ function doe(actie, vraag) {
     .then(r => r.json())
     .then(res => {
       if (!res.ok) throw new Error(res.fout);
-      klaar(res.data);
+      laadData(res.data, true);
     })
     .catch(e => klaar('NIET verwerkt: ' + e.message));
 }
 
-function laadData() {
+function laadData(melding, opAchtergrond) {
   const token = getToken();
   if (!token) { vraagToken(''); return; }
-  document.getElementById('app').innerHTML = '<section><p>Data laden...</p></section>';
+  if (!opAchtergrond) {
+    document.getElementById('app').innerHTML = '<section><p>Data laden...</p></section>';
+  }
   fetch(API_URL + '?token=' + encodeURIComponent(token))
     .then(r => r.json())
     .then(res => {
       if (!res.ok) {
-        localStorage.removeItem(TOKEN_KEY);
-        vraagToken('Verkeerde code. Probeer opnieuw.');
+        if (res.code === 'AUTH') {
+          localStorage.removeItem(TOKEN_KEY);
+          vraagToken('Verkeerde code. Probeer opnieuw.');
+          return;
+        }
+        document.getElementById('app').innerHTML =
+          '<section><p>Fout: ' + veilig(res.fout || 'onbekend') + '</p>' +
+          '<button class="btn" onclick="laadData()">Opnieuw proberen</button></section>';
         return;
       }
       bewaarCode();
-      tekenAlles(res.data);
+      tekenAlles(res.data, melding);
     })
     .catch(() => {
-      document.getElementById('app').innerHTML = '<section><p>Kon data niet laden.</p><button class="btn" onclick="laadData()">Opnieuw proberen</button></section>';
+      if (opAchtergrond) {
+        const m = document.getElementById('melding');
+        if (m) m.textContent = (melding ? melding + ' (herladen mislukt)' : 'Herladen mislukt');
+        document.querySelectorAll('button').forEach(k => k.disabled = false);
+        return;
+      }
+      document.getElementById('app').innerHTML =
+        '<section><p>Kon data niet laden.</p><button class="btn" onclick="laadData()">Opnieuw proberen</button></section>';
     });
 }
 
