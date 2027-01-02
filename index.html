@@ -222,6 +222,7 @@
 <main id="app"></main>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbz-xdoc5VdMjVTQeeTS-6qNoeV1_a1ezFqwYH1EH-HIQoq9JVNF38CEjG-yK_7XOFOt/exec';
+const ARBITRAGE_APP_URL = 'https://jorrehendrix2007-star.github.io/arbitrage-app/';
 const TOKEN_KEY = 'dashboard_token';
 const CACHE_KEY = 'dashboard_cache_v1';
 const FORM_UITGAVE = 'https://docs.google.com/forms/d/e/1FAIpQLSfT2cg11MZjw3enzV1FtRcuSpI5_UjRumOiEWq-AJVD9phA5w/viewform';
@@ -286,8 +287,8 @@ function bewaarCode() {
     .catch(() => {});
 }
 
-function kaart(titel, blokData, teken, extraClass) {
-  const link = blokData && blokData.link ? blokData.link : '';
+function kaart(titel, blokData, teken, extraClass, customLink) {
+  const link = customLink !== undefined ? customLink : (blokData && blokData.link ? blokData.link : '');
   const cls = 'kaart' + (extraClass ? ' ' + extraClass : '');
   const inhoud = blokData && blokData.ok
     ? teken(blokData.data)
@@ -358,7 +359,7 @@ function tekenAlles(d, melding, tijdTekst) {
       kaart('Deze maand · netto', d.maand, maandInhoud) +
       kaart('Potje met Jill · saldo', d.jill, potjeInhoud) +
     '</div>' +
-    kaart('Fluitseizoen', d.seizoen, seizoenInhoud) +
+    kaart('Fluitseizoen', d.seizoen, seizoenInhoud, '', ARBITRAGE_APP_URL) +
     kaart('Beleggingen', d.beleg, belegInhoud) +
     knoppen;
 }
